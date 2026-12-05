@@ -1,0 +1,100 @@
+name: Build and push images
+
+# Every folder under images/ that contains a Dockerfile becomes one image:
+#   images/<name>/Dockerfile  ->  <dockerhub-user>/<name>  and  ghcr.io/<owner>/<name>
+on:
+  push:
+    branches: [main]
+    paths: ["images/**", ".github/workflows/build.yml"]
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "Only build this image (folder name under images/). Leave empty to build all."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.find.outputs.images }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: find
+        shell: bash
+        run: |
+          all=$(find images -mindepth 2 -maxdepth 2 -name Dockerfile -printf '%h\n' | xargs -rn1 basename | sort)
+          if [ -n "${{ github.event.inputs.image }}" ]; then
+            sel="${{ github.event.inputs.image }}"
+          elif [ "${{ github.event_name }}" = "push" ] && git rev-parse -q --verify HEAD~1 >/dev/null \
+               && ! git diff --name-only HEAD~1 HEAD | grep -q '^.github/workflows/build.yml$'; then
+            # Only rebuild images whose folder changed in this push.
+            sel=$(git diff --name-only HEAD~1 HEAD | awk -F/ '$1=="images" && NF>2 {print $2}' | sort -u)
+          else
+            sel="$all"
+          fi
+          sel=$(comm -12 <(echo "$all") <(echo "$sel" | sort -u))
+          echo "images=$(echo "$sel" | jq -R . | jq -sc 'map(select(length>0))')" >> "$GITHUB_OUTPUT"
+          echo "Selected: $sel"
+
+  build:
+    needs: list
+    if: needs.list.outputs.images != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ${{ fromJson(needs.list.outputs.images) }}
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      HAS_DOCKERHUB: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out tags
+        id: tags
+        shell: bash
+        run: |
+          owner=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          name="${{ matrix.image }}"
+          date=$(date -u +%Y%m%d)
+          tags="ghcr.io/$owner/$name:latest,ghcr.io/$owner/$name:$date"
+          if [ "$HAS_DOCKERHUB" = "true" ]; then
+            tags="$tags,$DOCKERHUB_USERNAME/$name:latest,$DOCKERHUB_USERNAME/$name:$date"
+          else
+            echo "::warning::DOCKERHUB_USERNAME / DOCKERHUB_TOKEN secrets not set - pushing to ghcr.io only."
+          fi
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Log in to Docker Hub
+        if: env.HAS_DOCKERHUB == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: images/${{ matrix.image }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
