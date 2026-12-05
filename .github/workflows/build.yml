@@ -17,6 +17,11 @@ permissions:
   contents: read
   packages: write
 
+# A newer push cancels a build that is still running for an older one.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   list:
     runs-on: ubuntu-latest
