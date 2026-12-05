@@ -6,7 +6,7 @@
 
 ```
 images/<名稱>/Dockerfile  --push 到 main-->  GitHub Actions 自動 build
-                                              ├─> <Docker Hub 帳號>/<名稱>:latest
+                                              ├─> muzzen/<名稱>:latest
                                               └─> ghcr.io/muzzensp4/<名稱>:latest
 ```
 
@@ -29,8 +29,8 @@ images/<名稱>/Dockerfile  --push 到 main-->  GitHub Actions 自動 build
 ## 使用
 
 ```bash
-docker pull <Docker Hub 帳號>/hello:latest
-docker run --rm <Docker Hub 帳號>/hello:latest
+docker pull muzzen/hello:latest
+docker run --rm muzzen/hello:latest
 ```
 
 或從 ghcr.io：
