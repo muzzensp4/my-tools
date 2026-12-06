@@ -34,7 +34,7 @@ for key, title, desc in TASKS:
         for v in videos
     )
     sections.append(
-        f"<section><h2>{html.escape(title)}</h2><p>{html.escape(desc)}</p>"
+        f'<section id="{key}"><h2>{html.escape(title)}</h2><p>{html.escape(desc)}</p>'
         f'<p class="rate">{html.escape(rate_txt)}</p><div class="grid">{cards}</div></section>'
     )
 
@@ -48,6 +48,8 @@ page = f"""<!doctype html>
  section {{ margin: 32px 0; }} .rate {{ font-weight: 600; color: #7fd18b; }}
  .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }}
  figure {{ margin: 0; }} video {{ width: 100%; border-radius: 8px; background: #000; }}
+ /* Push-T renders at 96x96: scale it up with crisp pixels instead of blurring. */
+ #pusht video {{ image-rendering: pixelated; }}
  figcaption {{ font-size: 12px; color: #999; }}
 </style></head><body>
 <h1>LeRobot 模擬 Demo</h1>
