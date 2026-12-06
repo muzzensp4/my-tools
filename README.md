@@ -44,3 +44,4 @@ docker pull ghcr.io/muzzensp4/hello:latest
 | 名稱 | 用途 |
 |---|---|
 | `hello` | 測試整條流程有沒有通 |
+| `lerobot-sim-demo` | LeRobot 預訓練機器人策略在模擬環境的 demo（ALOHA 雙臂 ACT、Push-T Diffusion Policy），輸出影片與 `index.html`；有 NVIDIA GPU 會自動使用。見 [images/lerobot-sim-demo/README.md](images/lerobot-sim-demo/README.md) |
