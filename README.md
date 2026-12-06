@@ -39,6 +39,10 @@ docker run --rm muzzen/hello:latest
 docker pull ghcr.io/muzzensp4/hello:latest
 ```
 
+## 互動式 MuJoCo demo
+
+`live/` 底下是可以直接打開 MuJoCo 視窗、即時看機器人動作的腳本，在 Linux 或 Windows 的 WSL Ubuntu 用 `uv run <網址>` 一行執行。設定和清單見 [live/README.md](live/README.md)。
+
 ## 目前的 image
 
 | 名稱 | 用途 |
