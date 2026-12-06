@@ -26,7 +26,10 @@ for key, title, desc in TASKS:
     videos = []
     for root, _, files in os.walk(os.path.join(out, key, "videos")):
         videos += [os.path.relpath(os.path.join(root, f), out) for f in files if f.endswith(".mp4")]
-    videos.sort()
+    # The last batch can render more episodes than were counted; show only counted ones.
+    videos.sort(key=lambda p: int("".join(c for c in os.path.basename(p) if c.isdigit()) or 0))
+    if isinstance(n, int):
+        videos = videos[:n]
     rate_txt = f"成功率 {rate:.0f}%（{n} 回合）" if isinstance(rate, (int, float)) else ""
     cards = "\n".join(
         f'<figure><video src="{html.escape(v)}" controls loop muted playsinline></video>'

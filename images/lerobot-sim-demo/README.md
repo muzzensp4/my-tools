@@ -35,4 +35,5 @@ docker run --rm --gpus all -v "$PWD/robot-demo:/out" muzzen/lerobot-sim-demo
 
 - 只跑一個任務：在最後加上 `aloha` 或 `pusht`
 - 回合數（預設每個任務 5 回合）：加上 `-e EPISODES=10`
+- 同時模擬幾個回合（預設 2）：加上 `-e BATCH_SIZE=1`。ALOHA 每多一個同時跑的回合約多用 0.7 GB 記憶體；出現「ran out of memory」時調低，記憶體很多的電腦可以調高讓它跑快一點
 - 沒有 GPU：拿掉 `--gpus all`
